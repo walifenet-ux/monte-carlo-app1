@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>モンテカルロ Pro+</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="apple-touch-icon" href="https://img.icons8.com/fluent/180/000000/gold-bars.png">
+    <link rel="icon" href="https://img.icons8.com/fluent/180/000000/gold-bars.png">
+    <style>
+        :root {
+            --bg: #0d1117;
+            --card: #161b22;
+            --text: #ffffff;
+            --sub: #8b949e;
+            --yellow: #ffeb3b;
+            --green: #00e676;
+            --red: #ff5252;
+            --border: #30363d;
+        }
+        body {
+            font-family: sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .header {
+            background: var(--card);
+            width: 100%;
+            max-width: 500px;
+            padding: 15px;
+            border-radius: 15px;
+            border: 1px solid var(--border);
+            margin-bottom: 15px;
+            box-sizing: border-box;
+        }
+        .input-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+            gap: 10px;
+        }
+        .header-title { font-weight: bold; font-size: 0.9rem; color: var(--sub); }
+        input {
+            background: #000;
+            color: #fff;
+            border: 1px solid var(--border);
+            padding: 10px;
+            border-radius: 8px;
+            font-size: 1.1rem;
+            width: 130px;
+            text-align: right;
+            outline: none;
+            box-sizing: border-box;
+        }
+        input:focus { border-color: var(--yellow); }
+        .preset-wrap {
+            margin: -4px 0 8px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            justify-content: flex-end;
+        }
+        .preset-btn {
+            background: #21262d;
+            color: #fff;
+            border: 1px solid var(--border);
+            padding: 8px 10px;
+            border-radius: 999px;
+            font-size: 0.78rem;
+            cursor: pointer;
+        }
+        .preset-btn.active {
+            background: rgba(255,235,59,0.12);
+            border-color: var(--yellow);
+            color: var(--yellow);
+            font-weight: bold;
+        }
+        .mode-note {
+            font-size: 0.72rem;
+            color: var(--sub);
+            text-align: right;
+            margin: 0 0 8px;
+        }
+        .sub-note {
+            font-size: 0.7rem;
+            color: var(--sub);
+            line-height: 1.45;
+            margin: 0 0 10px;
+        }
+        .info-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            border-top: 1px solid var(--border);
+            padding: 12px 0;
+        }
+        .info-box { text-align: center; }
+        .label { font-size: 0.7rem; color: var(--sub); display: block; margin-bottom: 3px; }
+        .val { font-size: 1.2rem; font-weight: bold; font-family: monospace; }
+        .all-reset-btn {
+            width: 100%;
+            background: rgba(255,82,82,0.1);
+            color: var(--red);
+            border: 1px solid var(--red);
+            padding: 8px;
+            border-radius: 8px;
+            font-size: 0.75rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .all-reset-btn:active { background: var(--red); color: #fff; }
+        .container {
+            width: 100%;
+            max-width: 500px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        .card {
+            background: var(--card);
+            border-radius: 15px;
+            padding: 18px;
+            border: 1px solid var(--border);
+            border-left: 5px solid var(--yellow);
+            position: relative;
+            box-sizing: border-box;
+        }
+        .card-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+        select {
+            background: #21262d;
+            color: #fff;
+            border: 1px solid var(--border);
+            padding: 6px;
+            border-radius: 6px;
+            font-size: 0.9rem;
+        }
+        .sequence {
+            background: rgba(0,0,0,0.3);
+            padding: 15px;
+            text-align: center;
+            font-family: monospace;
+            font-size: 1.35rem;
+            border-radius: 10px;
+            margin: 10px 0;
+            letter-spacing: 1px;
+            border: 1px solid rgba(255,255,255,0.05);
+            word-break: break-word;
+        }
+        .mini-status {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            margin-top: -2px;
+            margin-bottom: 12px;
+        }
+        .mini-box {
+            flex: 1;
+            background: rgba(255,255,255,0.03);
+            border: 1px solid rgba(255,255,255,0.04);
+            border-radius: 10px;
+            padding: 8px;
+            text-align: center;
+        }
+        .mini-box .k { color: var(--sub); font-size: 0.68rem; display: block; margin-bottom: 3px; }
+        .mini-box .v { font-size: 0.95rem; font-weight: bold; }
+        .bet-area { text-align: center; margin-bottom: 15px; }
+        .bet-price {
+            font-size: 2.2rem;
+            color: var(--yellow);
+            font-weight: bold;
+            text-shadow: 0 0 10px rgba(255, 235, 59, 0.4);
+        }
+        .btn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        button.action-btn {
+            padding: 16px;
+            border: none;
+            border-radius: 12px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            color: #000;
+        }
+        .btn-win { background: var(--green); }
+        .btn-lose { background: var(--red); color: #fff !important; }
+        .btn-line-reset {
+            background: transparent;
+            color: var(--sub);
+            border: 1px solid var(--border);
+            grid-column: span 2;
+            font-size: 0.7rem;
+            padding: 6px;
+            margin-top: 8px;
+            border-radius: 6px;
+        }
+        .history {
+            margin-top: 12px;
+            font-size: 0.75rem;
+            color: var(--sub);
+            overflow-x: auto;
+            white-space: nowrap;
+            border-top: 1px solid var(--border);
+            padding-top: 8px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <div class="input-row">
+            <span class="header-title">軍資金 (START)</span>
+            <input type="number" id="base-cap" value="100000" oninput="updateAll(); save();">
+        </div>
+        <div class="input-row">
+            <span class="header-title">ユニット比率 (%)</span>
+            <input type="number" id="unit-perc" value="1.5" step="0.1" oninput="updateAll(); save();">
+        </div>
+        <div class="input-row">
+            <span class="header-title">回収倍率</span>
+            <input type="number" id="win-mult" value="2.0" step="0.1" min="1.0" oninput="handleMultiplierChange();">
+        </div>
+        <div class="preset-wrap">
+            <button class="preset-btn active" id="preset-2" onclick="setWinMult(2.0)">2.0倍仕様</button>
+            <button class="preset-btn" id="preset-3" onclick="setWinMult(3.0)">3.0倍仕様</button>
+            <button class="preset-btn" id="preset-35" onclick="setWinMult(3.5)">3.5倍仕様</button>
+        </div>
+        <div class="mode-note" id="mode-note">現在: 回収2.0倍仕様</div>
+        <div class="sub-note" id="default-seq-note">初期列: 1,2,3（2.0倍用）</div>
+        <div class="sub-note" id="delete-note">的中時は倍率に応じた純利益ユニット分を左から消化します（2倍=1倍分 / 3倍=2倍分 / 3.5倍=2.5倍分）。</div>
+        <div class="info-grid">
+            <div class="info-box"><span class="label">1ユニット単価</span><span class="val" id="unit-val" style="color:var(--green)">1,500</span></div>
+            <div class="info-box"><span class="label">現在の残高</span><span class="val" id="total-balance">100,000</span></div>
+        </div>
+        <button class="all-reset-btn" onclick="allReset()">全データの収支をリセット</button>
+    </div>
+
+    <div class="container" id="app-container"></div>
+
+    <script>
+        const EPS = 1e-9;
+        const STORAGE_KEY = 'monteDataFinalV5';
+        const PRESET_CONFIG = {
+            '2.0': { key: '2.0', label: '2.0倍用', seq: [1, 2, 3] },
+            '3.0': { key: '3.0', label: '3.0倍用', seq: [1, 1, 2, 2, 3] },
+            '3.5': { key: '3.5', label: '3.5倍用', seq: [1, 1, 1, 2, 2, 3] }
+        };
+
+        let states = [
+            { seq: [1, 2, 3], profit: 0, history: [] },
+            { seq: [1, 2, 3], profit: 0, history: [] },
+            { seq: [1, 2, 3], profit: 0, history: [] }
+        ];
+
+        function getPresetMeta(mult = getWinMultiplier()) {
+            const n = Number(mult);
+            if (!isNaN(n) && n >= 3.25) return PRESET_CONFIG['3.5'];
+            if (!isNaN(n) && n >= 2.5) return PRESET_CONFIG['3.0'];
+            return PRESET_CONFIG['2.0'];
+        }
+
+        function getPresetMetaByKey(key) {
+            return PRESET_CONFIG[key] || PRESET_CONFIG['2.0'];
+        }
+
+        function getDefaultSequence(mult = getWinMultiplier()) {
+            return getPresetMeta(mult).seq.slice();
+        }
+
+        function roundSeqValue(n) {
+            return Math.round((Number(n) + Number.EPSILON) * 100) / 100;
+        }
+
+        function formatSeqValue(n) {
+            const val = roundSeqValue(n);
+            if (Math.abs(val - Math.round(val)) < EPS) return String(Math.round(val));
+            return val.toFixed(2).replace(/\.?0+$/, '');
+        }
+
+        function sameSequence(a, b) {
+            const aa = normalizeSequence(a);
+            const bb = normalizeSequence(b);
+            if (aa.length !== bb.length) return false;
+            return aa.every((v, i) => Math.abs(v - bb[i]) < EPS);
+        }
+
+        function normalizeSequence(seq) {
+            if (!Array.isArray(seq)) return getDefaultSequence();
+            const cleaned = seq
+                .map(v => roundSeqValue(Number(v)))
+                .filter(v => !isNaN(v) && v > EPS);
+            return cleaned.length ? cleaned : [];
+        }
+
+        function sumSequence(seq) {
+            return normalizeSequence(seq).reduce((a, b) => a + b, 0);
+        }
+
+        function getStakeUnits(seq) {
+            const arr = normalizeSequence(seq);
+            if (!arr.length) return 0;
+            if (arr.length === 1) return arr[0];
+            return roundSeqValue(arr[0] + arr[arr.length - 1]);
+        }
+
+        function removeProfitUnitsFromLeft(seq, targetUnits) {
+            let arr = normalizeSequence(seq).slice();
+            let remaining = roundSeqValue(targetUnits);
+            while (arr.length && remaining > EPS) {
+                if (arr[0] <= remaining + EPS) {
+                    remaining = roundSeqValue(Math.max(0, remaining - arr[0]));
+                    arr.shift();
+                } else {
+                    arr[0] = roundSeqValue(arr[0] - remaining);
+                    remaining = 0;
+                }
+            }
+            arr = normalizeSequence(arr);
+            return {
+                seq: arr,
+                removed: roundSeqValue(targetUnits - remaining),
+                overflow: roundSeqValue(remaining)
+            };
+        }
+
+        function normalizeState(state) {
+            return {
+                seq: normalizeSequence(state && state.seq),
+                profit: Number(state && state.profit) || 0,
+                history: Array.isArray(state && state.history) ? state.history.slice(-30) : []
+            };
+        }
+
+        function normalizeStates(arr) {
+            const safe = Array.isArray(arr) ? arr.slice(0, 3).map(normalizeState) : [];
+            while (safe.length < 3) safe.push({ seq: getDefaultSequence(), profit: 0, history: [] });
+            return safe;
+        }
+
+        function getCurrentPresetKey() {
+            return getPresetMeta().key;
+        }
+
+        function applyPresetSequenceToPristineLines(oldKey, newKey) {
+            if (!oldKey || oldKey === newKey) return;
+            const oldSeq = getPresetMetaByKey(oldKey).seq;
+            const newSeq = getPresetMetaByKey(newKey).seq;
+            states = normalizeStates(states).map(s => {
+                const next = normalizeState(s);
+                if (next.seq.length === 0 || sameSequence(next.seq, oldSeq)) {
+                    next.seq = newSeq.slice();
+                    next.history.push(`初期列→${newSeq.map(formatSeqValue).join(',')}`);
+                }
+                return next;
+            });
+        }
+
+        function save() {
+            const data = {
+                states,
+                capital: document.getElementById('base-cap').value,
+                unitPerc: document.getElementById('unit-perc').value,
+                winMult: document.getElementById('win-mult').value,
+                presetKey: getCurrentPresetKey(),
+                venues: Array.from(document.querySelectorAll('select')).map(s => s.value)
+            };
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        }
+
+        function load() {
+            const saved = localStorage.getItem(STORAGE_KEY)
+                || localStorage.getItem('monteDataFinalV4')
+                || localStorage.getItem('monteDataFinalV3')
+                || localStorage.getItem('monteDataFinalV2');
+            if (saved) {
+                const data = JSON.parse(saved);
+                states = normalizeStates(data.states || states);
+                if (data.capital) document.getElementById('base-cap').value = data.capital;
+                if (data.unitPerc) document.getElementById('unit-perc').value = data.unitPerc;
+                if (data.winMult) document.getElementById('win-mult').value = data.winMult;
+                return data.venues;
+            }
+            states = normalizeStates(states);
+            return null;
+        }
+
+        function setup() {
+            const savedVenues = load();
+            const container = document.getElementById('app-container');
+            let html = "";
+            for (let i = 0; i < 3; i++) {
+                html += `
+                <div class="card">
+                    <div class="card-top">
+                        <select id="sel-${i}" onchange="save()">
+                            <option value="">会場を選択</option>
+                            <option value="札幌">札幌</option><option value="函館">函館</option>
+                            <option value="福島">福島</option><option value="新潟">新潟</option>
+                            <option value="中山">中山</option><option value="東京">東京</option>
+                            <option value="中京">中京</option><option value="京都">京都</option>
+                            <option value="阪神">阪神</option><option value="小倉">小倉</option><option value="地方">地方</option>
+                        </select>
+                        <span style="color:var(--sub); font-size:0.7rem;">LINE 0${i+1}</span>
+                    </div>
+                    <div class="sequence" id="seq-${i}"></div>
+                    <div class="mini-status">
+                        <div class="mini-box"><span class="k">残ユニット合計</span><span class="v" id="sum-${i}">0</span></div>
+                        <div class="mini-box"><span class="k">今回の消化量</span><span class="v" id="rm-${i}">0</span></div>
+                    </div>
+                    <div class="bet-area">
+                        <span class="label">今回の投資額</span>
+                        <span class="bet-price" id="price-${i}">0</span> <small style="color:var(--yellow)">円</small>
+                    </div>
+                    <div class="btn-grid">
+                        <button class="action-btn btn-win" onclick="handleWin(${i})">的中</button>
+                        <button class="action-btn btn-lose" onclick="handleLose(${i})">不的中</button>
+                        <button class="btn-line-reset" onclick="handleReset(${i})">この会場をリセット</button>
+                    </div>
+                    <div class="history" id="hist-${i}"></div>
+                </div>`;
+            }
+            container.innerHTML = html;
+            if (savedVenues) {
+                savedVenues.forEach((v, i) => {
+                    const el = document.getElementById(`sel-${i}`);
+                    if (el) el.value = v;
+                });
+            }
+            updateAll();
+        }
+
+        function getUnitPrice() {
+            const base = parseInt(document.getElementById('base-cap').value) || 0;
+            const perc = parseFloat(document.getElementById('unit-perc').value) || 0;
+            return Math.floor(base * (perc / 100));
+        }
+
+        function getWinMultiplier() {
+            const mult = parseFloat(document.getElementById('win-mult').value);
+            return (!isNaN(mult) && mult >= 1) ? mult : 2.0;
+        }
+
+        function handleMultiplierChange(value, forceApply = false) {
+            const prevKey = window.__lastPresetKey || getCurrentPresetKey();
+            if (value !== undefined && value !== null) {
+                document.getElementById('win-mult').value = Number(value).toFixed(1);
+            }
+            const nextKey = getCurrentPresetKey();
+            if (forceApply || prevKey !== nextKey) {
+                applyPresetSequenceToPristineLines(prevKey, nextKey);
+            }
+            window.__lastPresetKey = nextKey;
+            updateAll();
+            save();
+        }
+
+        function setWinMult(value) {
+            handleMultiplierChange(value, false);
+        }
+
+        function syncPresetButtons() {
+            const mult = getWinMultiplier();
+            const presets = [
+                { id: 'preset-2', value: 2.0 },
+                { id: 'preset-3', value: 3.0 },
+                { id: 'preset-35', value: 3.5 }
+            ];
+            presets.forEach(p => {
+                const el = document.getElementById(p.id);
+                if (!el) return;
+                el.classList.toggle('active', Math.abs(mult - p.value) < 0.05);
+            });
+            const deleteFactor = Math.max(0, mult - 1);
+            const preset = getPresetMeta(mult);
+            const modeNote = document.getElementById('mode-note');
+            const defaultSeqNote = document.getElementById('default-seq-note');
+            const deleteNote = document.getElementById('delete-note');
+            if (modeNote) modeNote.innerText = `現在: 回収${mult.toFixed(1)}倍仕様`;
+            if (defaultSeqNote) defaultSeqNote.innerText = `初期列: ${preset.seq.map(formatSeqValue).join(',')}（${preset.label}）`;
+            if (deleteNote) deleteNote.innerText = `的中時は倍率に応じた純利益ユニット分を左から消化します（現在: 賭けユニットの ${formatSeqValue(deleteFactor)} 倍 を消化）。`;
+        }
+
+        function updateAll() {
+            const base = parseInt(document.getElementById('base-cap').value) || 0;
+            const unitPrice = getUnitPrice();
+            const winMult = getWinMultiplier();
+            document.getElementById('unit-val').innerText = unitPrice.toLocaleString();
+
+            let totalProfit = 0;
+            states = normalizeStates(states);
+            states.forEach((s, i) => {
+                totalProfit += s.profit;
+                const stakeUnits = getStakeUnits(s.seq);
+                const removeUnits = roundSeqValue(stakeUnits * Math.max(0, winMult - 1));
+                document.getElementById(`seq-${i}`).innerText = s.seq.length ? s.seq.map(formatSeqValue).join(', ') : '完了';
+                document.getElementById(`sum-${i}`).innerText = formatSeqValue(sumSequence(s.seq));
+                document.getElementById(`rm-${i}`).innerText = `${formatSeqValue(removeUnits)}u`;
+                document.getElementById(`price-${i}`).innerText = (stakeUnits * unitPrice).toLocaleString();
+                document.getElementById(`hist-${i}`).innerText = '履歴: ' + s.history.slice(-8).join(' ');
+            });
+            const balance = base + totalProfit;
+            const balEl = document.getElementById('total-balance');
+            balEl.innerText = balance.toLocaleString();
+            balEl.style.color = (balance >= base) ? '#00e676' : '#ff5252';
+            syncPresetButtons();
+        }
+
+        function handleWin(idx) {
+            const s = states[idx];
+            const unit = getUnitPrice();
+            const winMult = getWinMultiplier();
+            s.seq = normalizeSequence(s.seq);
+            if (s.seq.length === 0) return;
+
+            const stakeUnits = getStakeUnits(s.seq);
+            const stake = stakeUnits * unit;
+            const profitUnits = roundSeqValue(stakeUnits * Math.max(0, winMult - 1));
+            const netProfit = Math.round(stake * Math.max(0, winMult - 1));
+            const removed = removeProfitUnitsFromLeft(s.seq, profitUnits);
+
+            s.profit += netProfit;
+            s.seq = removed.seq;
+            s.history.push(`○x${winMult.toFixed(1)}(-${formatSeqValue(profitUnits)}u)`);
+
+            if (sumSequence(s.seq) <= EPS) {
+                alert('ライン ' + (idx + 1) + ' 完了！');
+                s.seq = getDefaultSequence();
+                s.history.push(`新初期列:${s.seq.map(formatSeqValue).join(',')}`);
+            }
+            updateAll();
+            save();
+        }
+
+        function handleLose(idx) {
+            const s = states[idx];
+            const unit = getUnitPrice();
+            s.seq = normalizeSequence(s.seq);
+            if (s.seq.length === 0) return;
+            const stakeUnits = getStakeUnits(s.seq);
+            s.profit -= (stakeUnits * unit);
+            s.seq.push(roundSeqValue(stakeUnits));
+            s.history.push('×');
+            updateAll();
+            save();
+        }
+
+        function handleReset(idx) {
+            if (confirm('この会場の収支と数列をリセットしますか？')) {
+                states[idx] = { seq: getDefaultSequence(), profit: 0, history: [`新初期列:${getDefaultSequence().map(formatSeqValue).join(',')}`] };
+                updateAll();
+                save();
+            }
+        }
+
+        function allReset() {
+            if (confirm('【警告】全会場の収支をゼロにし、軍資金のみの状態に戻しますか？')) {
+                states = states.map(() => ({ seq: getDefaultSequence(), profit: 0, history: [`新初期列:${getDefaultSequence().map(formatSeqValue).join(',')}`] }));
+                updateAll();
+                save();
+                location.reload();
+            }
+        }
+
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('sw.js').catch(() => {});
+        }
+
+        setup();
+        window.__lastPresetKey = getCurrentPresetKey();
+        syncPresetButtons();
+    </script>
+</body>
+</html>
